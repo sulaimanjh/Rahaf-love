@@ -1,0 +1,439 @@
+
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+  <title>إلى رهف ❤️</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      min-height: 100svh;
+      font-family: 'Cairo', sans-serif;
+      background: linear-gradient(135deg, #ffe4e8, #fff1e8, #f9dce4);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow-x: hidden;
+      color: #853e55;
+      padding: 30px 15px;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 650px;
+      text-align: center;
+      position: relative;
+      z-index: 2;
+    }
+
+    h1 {
+      font-size: clamp(28px, 7vw, 44px);
+      margin-bottom: 5px;
+      color: #a43e60;
+    }
+
+    .subtitle {
+      font-size: 17px;
+      color: #a56b7c;
+      margin-bottom: 85px;
+    }
+
+    /* Envelope */
+
+    .envelope {
+      width: min(300px, 85vw);
+      height: 190px;
+      margin: 0 auto;
+      position: relative;
+      cursor: pointer;
+      perspective: 1000px;
+      background: #d96c87;
+      border-radius: 5px;
+      box-shadow: 0 15px 35px #a64e6750;
+    }
+
+    .envelope-back {
+      position: absolute;
+      inset: 0;
+      background: #d96c87;
+      z-index: 1;
+    }
+
+    /* Letter */
+
+    .letter {
+      position: absolute;
+      width: 130%;
+      height: 175px;
+      background: #fffaf4;
+      left: -15%;
+      bottom: 5px;
+      z-index: 2;
+      padding: 22px;
+      border-radius: 10px;
+      overflow: hidden;
+      opacity: 0;
+      transition: all 0.8s ease;
+      text-align: center;
+    }
+
+    .letter h2 {
+      color: #a43e60;
+      font-size: 23px;
+      line-height: 1.5;
+      margin: 0 0 10px;
+    }
+
+    .letter p {
+      font-size: 15px;
+      line-height: 1.85;
+      margin: 8px 0;
+    }
+
+    .letter .signature {
+      font-weight: 800;
+      color: #a43e60;
+    }
+
+    /* Close button */
+
+    .close-letter {
+      position: absolute;
+      top: 8px;
+      left: 10px;
+      width: 32px;
+      height: 32px;
+      border: none;
+      border-radius: 50%;
+      background: #f8dce3;
+      color: #a43e60;
+      font-size: 25px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 25;
+      transition: background 0.2s;
+      padding: 0;
+    }
+
+    .close-letter:hover {
+      background: #efb9c8;
+    }
+
+    .flap {
+      position: absolute;
+      inset: 0;
+      background: #ef9bad;
+      clip-path: polygon(0 0, 100% 0, 50% 58%);
+      transform-origin: top;
+      transition: transform 0.8s ease;
+      z-index: 5;
+    }
+
+    .front {
+      position: absolute;
+      inset: 0;
+      background: #e77e96;
+      clip-path: polygon(0 0, 50% 55%, 100% 0, 100% 100%, 0 100%);
+      z-index: 4;
+    }
+
+    .seal {
+      position: absolute;
+      top: 72px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #b73e5d;
+      color: white;
+      width: 52px;
+      height: 52px;
+      border-radius: 50%;
+      display: grid;
+      place-items: center;
+      font-size: 25px;
+      z-index: 6;
+      transition: opacity 0.3s;
+    }
+
+    /* Open animation */
+
+    .envelope.open .flap {
+      transform: rotateX(180deg);
+      z-index: 1;
+    }
+
+    .envelope.open .seal {
+      opacity: 0;
+    }
+
+    .envelope.open .letter {
+      position: fixed;
+      width: min(92vw, 550px);
+      height: auto;
+      max-height: 88svh;
+      min-height: 0;
+      left: 50%;
+      top: 50%;
+      bottom: auto;
+      transform: translate(-50%, -50%);
+      overflow: visible;
+      opacity: 1;
+      z-index: 20;
+      padding: 25px 24px;
+      background: #fffaf4;
+      border-radius: 15px;
+      box-shadow: 0 15px 60px #79364b55;
+    }
+
+    .hint {
+      margin-top: 40px;
+      font-size: 16px;
+      color: #a45b70;
+    }
+
+    .footer {
+      margin-top: 70px;
+      font-size: 14px;
+      color: #b17888;
+    }
+
+    /* Floating hearts */
+
+    .floating-heart {
+      position: fixed;
+      bottom: -30px;
+      color: #e77e96;
+      pointer-events: none;
+      animation: floatUp 6s linear forwards;
+      z-index: 1;
+    }
+
+    @keyframes floatUp {
+      0% {
+        transform: translateY(0) rotate(0deg);
+        opacity: 0;
+      }
+
+      15% {
+        opacity: 0.7;
+      }
+
+      100% {
+        transform: translateY(-110vh) rotate(35deg);
+        opacity: 0;
+      }
+    }
+
+    /* Mobile optimization */
+
+    @media (max-width: 600px) {
+
+      body {
+        padding: 12px;
+      }
+
+      .subtitle {
+        font-size: 14px;
+        margin-bottom: 65px;
+      }
+
+      .envelope {
+        width: 260px;
+        height: 165px;
+      }
+
+      .envelope.open .letter {
+        width: 94vw;
+        max-width: 500px;
+        max-height: 86svh;
+        padding: 12px 13px;
+        border-radius: 12px;
+      }
+
+      .letter h2 {
+        font-size: clamp(15px, 4vw, 20px);
+        line-height: 1.4;
+        margin-bottom: 6px;
+      }
+
+      .letter p {
+        font-size: clamp(10px, 2.9vw, 13px);
+        line-height: 1.55;
+        margin: 5px 0;
+      }
+
+      .hint {
+        margin-top: 32px;
+        font-size: 13px;
+      }
+
+      .footer {
+        margin-top: 45px;
+        font-size: 12px;
+      }
+    }
+
+    /* Small phones */
+
+    @media (max-width: 360px) {
+
+      .envelope.open .letter {
+        padding: 9px 10px;
+      }
+
+      .letter h2 {
+        font-size: 15px;
+      }
+
+      .letter p {
+        font-size: 10px;
+        line-height: 1.45;
+        margin: 4px 0;
+      }
+    }
+
+  </style>
+</head>
+
+<body>
+
+  <main class="container">
+
+    <h1>إلى رهف ❤️</h1>
+
+    <p class="subtitle">
+      عندي لك كلام من قلبي، وأبيك تقرينه...
+    </p>
+
+    <div class="envelope" id="envelope"
+         onclick="toggleLetter()">
+
+      <div class="envelope-back"></div>
+
+      <div class="letter" onclick="event.stopPropagation()">
+
+        <button class="close-letter"
+                onclick="closeLetter(event)"
+                aria-label="إغلاق الرسالة">
+          ×
+        </button>
+
+        <h2>حبيبتي ❤️</h2>
+
+        <p>
+          يا أجمل صدفة وأحلى نصيب كتبه ربي لي،
+          والله إني كل يوم أحمد ربي إنك بحياتي.
+          وكأنك كل الرفاق وكل الأحبه وكل اللحظات السعيدة.
+        </p>
+
+        <p>
+          بعد أن جمعتني الأيام بك عرفت معنى أن يكون للإنسان،
+          مكان تألفه روحه ويمشي إليه دائماً بنية السكينة من كل شيء.
+        </p>
+
+        <p>
+          وجدت بك كل الرفاق والأحبه وكل الأشياء الثمينة والسعيدة التي تنهمر
+          على صدر المرء بغزارة، كل الأيام المطمئنة والليالي الهادئة الساكنة.
+          وجدتك فوجدت المعنى الحقيقي وراء كل الابتسامات التي تبقى
+          معلقة على وجهي لساعات طويلة دون زوال.
+        </p>
+
+        <p>
+          دمتي عزيزتي وعزي وعزتي فأنتِ حبيبتي الأولى وعيني الثالثة وملجأي بعد الله،
+          طاب بك العمر وطبت لي عمراً يا شريكة حياتي.
+        </p>
+
+        <h2>
+          وإني أباهي فيك أنكِ زوجتي فمن الذي سيلوم حين أباهي ❤️
+        </h2>
+
+        <p class="signature">
+          زوجك اللي يعشقك،
+          <br>
+          سليمان ❤️
+        </p>
+
+      </div>
+
+      <div class="flap"></div>
+      <div class="front"></div>
+      <div class="seal">❤️</div>
+
+    </div>
+
+    <p class="hint" id="hint">
+      💌 اضغطي على الظرف وافتحي رسالتك
+    </p>
+
+    <p class="footer">
+      صُنعت بكل الحب ❤️
+    </p>
+
+  </main>
+
+  <script>
+
+    const envelope = document.getElementById("envelope");
+    const hint = document.getElementById("hint");
+
+    // Open the letter
+
+    function toggleLetter() {
+
+      envelope.classList.toggle("open");
+
+      if (envelope.classList.contains("open")) {
+        hint.textContent = "❤️ رسالة من قلبي لقلبك";
+      } else {
+        hint.textContent = "💌 اضغطي على الظرف وافتحي رسالتك";
+      }
+    }
+
+    // Close the letter
+
+    function closeLetter(event) {
+
+      event.stopPropagation();
+
+      envelope.classList.remove("open");
+
+      hint.textContent = "💌 اضغطي على الظرف وافتحي رسالتك";
+    }
+
+    // Floating hearts
+
+    function createHeart() {
+
+      const heart = document.createElement("div");
+
+      heart.className = "floating-heart";
+      heart.textContent = "♥";
+      heart.style.left = Math.random() * 100 + "vw";
+      heart.style.fontSize = (14 + Math.random() * 22) + "px";
+      heart.style.animationDuration = (5 + Math.random() * 4) + "s";
+
+      document.body.appendChild(heart);
+
+      setTimeout(() => heart.remove(), 9500);
+    }
+
+    setInterval(createHeart, 900);
+
+  </script>
+
+</body>
+</html>
