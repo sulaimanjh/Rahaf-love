@@ -10,13 +10,13 @@
 <body><dialog id="settings" aria-labelledby="settingsTitle">
 <form id="passwordForm" method="dialog">
 <div style="display:flex;align-items:center;justify-content:space-between"><h2 id="settingsTitle" style="margin:0">إعدادات الحساب</h2><button type="button" id="exitSettings" aria-label="إغلاق">×</button></div>
-<label>تغيير كلمة المرور لحساب<select id="account"><option value="sulaiman">سليمان</option><option value="rahaf">رهف</option></select></label>
-<label>كلمة مرور سليمان الحالية<input type="password" id="currentPw" required autocomplete="current-password" dir="ltr"></label>
+<label>إعادة تعيين كلمة المرور لحساب<select id="account"><option value="sulaiman">سليمان</option><option value="rahaf">رهف</option></select></label>
+
 <label>كلمة المرور الجديدة<input type="password" id="nextPw" required minlength="12" autocomplete="new-password" dir="ltr"><small>استخدم ١٢ حرفًا على الأقل، واختر كلمة مختلفة لكل حساب.</small></label>
 <label>تأكيد كلمة المرور الجديدة<input type="password" id="againPw" required autocomplete="new-password" dir="ltr"></label>
 <label style="display:flex;align-items:center"><input type="checkbox" id="revealPw"> إظهار كلمات المرور</label>
 <div id="pwNote" role="status"></div>
-<button id="savePw" class="primary">تغيير كلمة المرور</button>
+<button id="savePw" class="primary">إعادة تعيين كلمة المرور</button>
 </form></dialog>
 <section id="loginPage" class="center"><div class="login"><div class="heart">♡</div><h1>لكِ وحدكِ</h1><p class="muted">Rahaf &amp; Sulaiman</p><form id="loginForm"><label>اسم المستخدم أو البريد<input id="identity" autocomplete="username" required></label><label>كلمة المرور<input id="password" type="password" autocomplete="current-password" required></label><button class="primary" id="loginButton">دخول ♡</button><p id="loginError" class="error" role="alert"></p></form></div></section>
 <section id="app" class="shell" hidden><aside id="side" class="side"><button id="hideSide" class="mobile">إغلاق القائمة ×</button><div class="brand">Rahaf &amp; Sulaiman ♡</div><p id="who" class="muted"></p><button id="newSide" class="primary" hidden>+ رسالة جديدة</button><h2 id="navTitle">رسائلكِ</h2><nav id="nav" class="nav"></nav><button id="settingsBtn" hidden>إعدادات الحساب</button><button class="logout" id="logout">تسجيل الخروج</button></aside><main class="main"><header class="top"><button id="menu" class="mobile" aria-label="فتح القائمة">☰</button><h1 id="pageTitle"></h1><button id="refresh">تحديث</button></header><p id="status" class="error" role="status"></p><section id="admin" hidden><div class="cards"><div class="card">منشورة<strong id="publishedCount">0</strong></div><div class="card">مسودات / مجدولة<strong id="draftCount">0</strong></div></div><div class="admin-layout"><section class="list"><h2>جميع الرسائل</h2><div id="allLetters"></div></section><section class="editor"><h2 id="editorTitle">رسالة جديدة</h2><form id="letterForm"><label>العنوان<input id="title" required maxlength="120"></label><label>الإهداء<textarea id="body" rows="7" required maxlength="20000"></textarea></label><div class="split"><label>التوقيع<input id="signature" value="سليمان"></label><label>رابط أغنية YouTube<input id="song" type="url" placeholder="https://youtu.be/…"></label></div><label>القالب</label><div id="templates" class="templates"></div><label>صور الرسالة (حتى 10 MB لكل صورة)<input id="photos" type="file" accept="image/jpeg,image/png,image/webp,image/gif,image/avif" multiple></label><div id="thumbs" class="thumbs"></div><div class="split"><label>تاريخ النشر<input id="publishAt" type="datetime-local" required></label><label>الترتيب<input id="sort" type="number" value="0" required></label></div><label style="display:flex;align-items:center"><input id="published" type="checkbox"> نشر الرسالة</label><div class="actions"><button type="submit" class="primary" id="save">حفظ الرسالة</button><button type="button" id="preview">معاينة</button><button type="button" id="newLetter">جديدة</button><button type="button" id="delete" hidden>حذف</button></div><p id="editorNote" role="status" class="error"></p></form></section></div></section><section id="reader" class="reader" hidden><div id="empty">لا توجد رسائل منشورة بعد ♡</div><div id="scene" class="scene" hidden><h2 id="selectedTitle"></h2><button id="envelope" class="envelope" aria-label="افتحي الرسالة"><span class="paper"></span><span class="pocket"></span><span class="flap"></span><span class="seal">♥</span></button><p class="muted">اضغطي على الظرف ♡</p></div></section></main></section>
@@ -51,7 +51,7 @@ async function refresh(){let {data,error}=await db.from('letters').select('*').o
 async function session(user){if(!user)return;let {data,error}=await db.from('profiles').select('role,display_name').eq('id',user.id).single();if(error||!data){await db.auth.signOut();throw Error('هذا الحساب غير مخوّل بالدخول.')}profile=data;show('loginPage',false);show('app',true);let admin=profile.role==='admin';show('admin',admin);show('reader',!admin);show('newSide',admin);show('settingsBtn',admin);text('who',profile.display_name);text('navTitle',admin?'الرسائل':'رسائلكِ');text('pageTitle',admin?'لوحة الإهداءات':'رسائل لكِ ♡');await refresh();if(admin)edit(null)}
 function fields(){let song=$('song').value.trim();if(song&&!youtubeId(song))throw Error('رابط YouTube غير صحيح.');return {title:$('title').value.trim(),body:$('body').value,signature:$('signature').value,youtube_url:song,template,published:$('published').checked,publish_at:new Date($('publishAt').value).toISOString(),sort_order:Number($('sort').value)}}
 $('loginForm').onsubmit=async e=>{e.preventDefault();text('loginError','');if(!db){text('loginError','بانتظار إعداد Supabase.');return}$('loginButton').disabled=true;try{let name=$('identity').value.trim(),email=CONFIG.aliases[name.toLowerCase()]||name;let {data,error}=await db.auth.signInWithPassword({email,password:$('password').value});if(error)throw Error('بيانات الدخول غير صحيحة.');$('password').value='';await session(data.user)}catch(e){if($('app').hidden)text('loginError',error(e));else note(error(e))}finally{$('loginButton').disabled=false}};
-const pwFields=['currentPw','nextPw','againPw'].map($),settings=$('settings');
+const pwFields=['nextPw','againPw'].map($),settings=$('settings');
 function clearPw(){for(const f of pwFields){f.value='';f.type='password'}$('revealPw').checked=false;text('pwNote','')}
 $('account').onchange=settings.onclose=clearPw;
 $('revealPw').onchange=()=>pwFields.forEach(f=>f.type=$('revealPw').checked?'text':'password');
@@ -60,18 +60,18 @@ $('exitSettings').onclick=()=>settings.close();
 settings.oncancel=e=>{if($('savePw').disabled)e.preventDefault()};
 $('passwordForm').onsubmit=async e=>{
  e.preventDefault();if(profile?.role!=='admin'||$('savePw').disabled)return;
- const [current,password,again]=pwFields.map(f=>f.value),target=$('account').value;
+ const [password,again]=pwFields.map(f=>f.value),target=$('account').value;
  const say=s=>text('pwNote',s);
  if(password!==again)return say('تأكيد كلمة المرور غير مطابق.');
  if(password.trim().length<12||new TextEncoder().encode(password).length>72)return say('اختر كلمة من ١٢ حرفًا على الأقل وبحد أقصى ٧٢ بايت.');
- if(current===password)return say('اختر كلمة مختلفة عن كلمة مرور سليمان الحالية.');
+ if(!confirm('إعادة تعيين كلمة مرور '+(target==='rahaf'?'رهف':'سليمان')+'؟'))return;
  const lock=v=>[...pwFields,$('account'),$('savePw'),$('exitSettings'),$('revealPw')].forEach(f=>f.disabled=v);
  lock(true);say('جارٍ الحفظ…');
  try{
- const {data,error}=await db.functions.invoke('letter-password',{body:{target,current,password}});
+ const {data,error}=await db.functions.invoke('letter-password',{body:{target,password}});
  if(error)throw error;
  clearPw();
- say(({ok:target==='rahaf'?'تم تغيير كلمة مرور رهف.':'تم تغيير كلمة مرور سليمان. استخدمها عند تسجيل الدخول مجددًا.',current:'تعذّر التحقق من كلمة مرور سليمان الحالية.',limit:'محاولات كثيرة. انتظر قليلًا ثم حاول مجددًا.'})[data.code]||'تعذّر الحفظ. جرّب كلمة مرور أخرى.');
+ say(({ok:target==='rahaf'?'تم تغيير كلمة مرور رهف.':'تم تغيير كلمة مرور سليمان. استخدمها عند تسجيل الدخول مجددًا.'})[data.code]||'تعذّر الحفظ. جرّب كلمة مرور أخرى.');
  }catch{clearPw();say('تعذّر تأكيد التغيير. تحقق من الاتصال وجلسة الدخول.')}finally{lock(false)}
 };
 $('logout').onclick=async()=>{stopMusic();closeLetter();await db.auth.signOut();location.reload()};$('menu').onclick=()=>$('side').classList.toggle('show');$('refresh').onclick=()=>refresh().catch(e=>note(error(e)));$('newSide').onclick=$('newLetter').onclick=()=>switchLetter(null);
@@ -84,4 +84,3 @@ function closeLetter(){dialogToken++;clearTimeout(opening);$('app').inert=false;
 $('envelope').onclick=()=>{if(!selected)return;music(selected.youtube_url);$('envelope').classList.add('open');opening=setTimeout(()=>openLetter(selected),650)};$('close').onclick=closeLetter;$('overlay').onclick=e=>{if(e.target===$('overlay'))closeLetter()};document.addEventListener('keydown',e=>{if(e.key==='Escape'){closeLetter();$('side').classList.remove('show')}});$('preview').onclick=()=>{if(busy)return;note('');openLetter({title:$('title').value.trim()||'معاينة الرسالة',body:$('body').value||'سيظهر نص الإهداء هنا',signature:$('signature').value,template,image_paths:[...kept]},true).catch(e=>note(error(e)))};
 (async()=>{drawTemplates();if(!CONFIG.url.startsWith('https://')||!window.supabase){text('loginError','بانتظار ربط قاعدة البيانات.');return}try{db=window.supabase.createClient(CONFIG.url,CONFIG.key);let {data}=await db.auth.getSession();if(data.session)await session(data.session.user)}catch(e){if($('app').hidden)text('loginError',error(e));else note(error(e))}})();
 </script></body></html>
-
