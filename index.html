@@ -31,8 +31,49 @@ const note=s=>text(profile?.role==='admin'?'editorNote':'status',s||''), error=e
 const when=v=>{const d=new Date(v||Date.now());return new Date(d-d.getTimezoneOffset()*60000).toISOString().slice(0,16)};
 const validImage=f=>['image/jpeg','image/png','image/webp','image/gif','image/avif'].includes(f.type)&&f.size<=10485760;
 function youtubeId(v){if(!v)return '';try{let u=new URL(v),h=u.hostname.replace(/^www\./,'');let id=h==='youtu.be'?u.pathname.slice(1):['youtube.com','m.youtube.com','music.youtube.com'].includes(h)?u.searchParams.get('v')||u.pathname.split('/')[2]:'';return /^[\w-]{11}$/.test(id||'')?id:''}catch{return ''}}
-function stopMusic(){$('music').replaceChildren();audio=null}
-function music(v){let id=youtubeId(v);if(!id)return;stopMusic();let f=document.createElement('iframe');f.src='https://www.youtube-nocookie.com/embed/'+id+'?autoplay=1&loop=1&playlist='+id+'&playsinline=1&controls=0';f.title='Background music';f.allow='autoplay; encrypted-media';f.width=220;f.height=220;$('music').append(f);audio=f}
+let ytScript=null;
+function stopMusic(){
+ const previous=audio;audio=null;
+ try{previous?.player?.destroy()}catch{}
+ $('music').replaceChildren()
+}
+function playSong(track){
+ if(track!==audio||!track?.ready||!track.requested)return;
+ try{track.player.playVideo()}catch{}
+}
+function attachSong(){
+ const track=audio;
+ if(!track||track.player||!window.YT?.Player)return;
+ const mount=document.createElement('div');$('music').replaceChildren(mount);
+ try{
+  track.player=new window.YT.Player(mount,{
+   width:220,height:220,videoId:track.id,
+   playerVars:{origin:location.origin,playsinline:1,controls:0,loop:1,playlist:track.id},
+   events:{onReady(event){
+    if(audio!==track)return;
+    track.player=event.target;track.ready=true;playSong(track)
+   }}
+  })
+ }catch{if(audio===track)stopMusic()}
+}
+function prepareSong(url){
+ const id=youtubeId(url);
+ stopMusic();if(!id)return;
+ audio={id,player:null,ready:false,requested:false};
+ if(window.YT?.Player){attachSong();return}
+ if(ytScript)return;
+ window.onYouTubeIframeAPIReady=attachSong;
+ ytScript=document.createElement('script');
+ ytScript.src='https://www.youtube.com/iframe_api';ytScript.async=true;
+ ytScript.onerror=()=>{ytScript?.remove();ytScript=null};
+ document.head.append(ytScript)
+}
+function requestSong(){
+ if(!audio)return;
+ if(!ytScript&&!window.YT?.Player)prepareSong(selected?.youtube_url);
+ if(!audio)return;
+ audio.requested=true;playSong(audio)
+}
 async function imageUrl(path){let {data,error}=await db.storage.from('letter-images').createSignedUrl(path,600);if(error)throw error;return data.signedUrl}
 function button(label,fn,active=false){let b=document.createElement('button');b.type='button';b.textContent=label;b.classList.toggle('active',active);b.onclick=fn;return b}
 function drawTemplates(){$('templates').replaceChildren();for(let [key,[icon,label]] of Object.entries(choices)){let b=button('',()=>{dirty=true;template=key;drawTemplates()},key===template);b.classList.add('template');let s=document.createElement('span');s.textContent=icon;b.append(s,document.createTextNode(label));$('templates').append(b)}}
@@ -45,7 +86,7 @@ function switchLetter(l){
 $('letterForm').oninput=()=>dirty=true;
 $('hideSide').onclick=()=>$('side').classList.remove('show');
 function edit(l){dirty=false;editing=l||null;template=l?.template||'envelope';kept=[...(l?.image_paths||[])];pending=[];HTMLFormElement.prototype.reset.call($('letterForm'));$('title').value=l?.title||'';$('body').value=l?.body||'';$('signature').value=l?.signature??'سليمان';$('song').value=l?.youtube_url||'';$('publishAt').value=when(l?.publish_at);$('sort').value=l?.sort_order??Math.max(-1,...letters.map(x=>x.sort_order))+1;$('published').checked=!!l?.published;text('editorTitle',l?'تعديل الرسالة':'رسالة جديدة');show('delete',!!l);drawTemplates();thumbs();renderNav();document.querySelectorAll('.list-item').forEach((r,i)=>r.classList.toggle('selected',letters[i]?.id===editing?.id));$('side').classList.remove('show')}
-function choose(l){closeLetter();stopMusic();selected=l;text('selectedTitle',l?.title||'');show('scene',!!l);show('empty',!l);renderNav();$('side').classList.remove('show')}
+function choose(l){closeLetter();selected=l;prepareSong(l?.youtube_url);text('selectedTitle',l?.title||'');show('scene',!!l);show('empty',!l);renderNav();$('side').classList.remove('show')}
 function renderNav(){$('nav').replaceChildren();for(let l of letters)$('nav').append(button(l.title,()=>profile.role==='admin'?switchLetter(l):choose(l),(profile.role==='admin'?editing:selected)?.id===l.id))}
 async function refresh(){let {data,error}=await db.from('letters').select('*').order('sort_order').order('created_at',{ascending:false});if(error)throw error;letters=data;renderNav();if(profile.role==='admin'){let count=letters.filter(l=>l.published&&new Date(l.publish_at)<=new Date()).length;text('publishedCount',count);text('draftCount',letters.length-count);$('allLetters').replaceChildren();for(let l of letters){let row=document.createElement('div');row.className='list-item';row.classList.toggle('selected',editing?.id===l.id);let info=document.createElement('div');info.className='list-title';let title=document.createElement('strong');title.textContent=l.title;let sub=document.createElement('div');sub.className='pill';sub.textContent=!l.published?'مسودة':new Date(l.publish_at)>new Date()?'مجدولة':'منشورة';info.append(title,sub);row.append(info,button('تعديل',()=>switchLetter(l)));$('allLetters').append(row)}}else{choose(letters.find(l=>l.id===selected?.id)||letters[0]||null)}}
 async function session(user){if(!user)return;let {data,error}=await db.from('profiles').select('role,display_name').eq('id',user.id).single();if(error||!data){await db.auth.signOut();throw Error('هذا الحساب غير مخوّل بالدخول.')}profile=data;show('loginPage',false);show('app',true);let admin=profile.role==='admin';show('admin',admin);show('reader',!admin);show('newSide',admin);show('settingsBtn',admin);text('who',profile.display_name);text('navTitle',admin?'الرسائل':'رسائلكِ');text('pageTitle',admin?'لوحة الإهداءات':'رسائل لكِ ♡');await refresh();if(admin)edit(null)}
@@ -81,6 +122,6 @@ $('delete').onclick=async()=>{if(!editing||busy||!confirm('حذف الرسالة
 let dialogToken=0;
 async function openLetter(l,preview=false){let token=++dialogToken;$('letter').className='letter '+(choices[l.template]&&l.template!=='envelope'?l.template:'theme-envelope');text('letterTitle',l.title);text('letterBody',l.body);text('letterSignature',l.signature);$('gallery').replaceChildren();$('letter').scrollTop=0;show('overlay',true);$('app').inert=true;$('close').focus();for(let path of l.image_paths||[]){try{let url=await imageUrl(path);if(token!==dialogToken)return;let img=document.createElement('img');img.src=url;img.alt='ذكرى';$('gallery').append(img)}catch{}}if(preview&&token===dialogToken)for(let f of pending){let img=document.createElement('img');let url=URL.createObjectURL(f);img.src=url;img.onload=()=>URL.revokeObjectURL(url);img.alt='صورة جديدة';$('gallery').append(img)}}
 function closeLetter(){dialogToken++;clearTimeout(opening);$('app').inert=false;if(!$('overlay').hidden){show('overlay',false);$(profile.role==='admin'?'preview':'envelope').focus({preventScroll:true})};$('envelope').classList.remove('open')}
-$('envelope').onclick=()=>{if(!selected)return;music(selected.youtube_url);$('envelope').classList.add('open');opening=setTimeout(()=>openLetter(selected),650)};$('close').onclick=closeLetter;$('overlay').onclick=e=>{if(e.target===$('overlay'))closeLetter()};document.addEventListener('keydown',e=>{if(e.key==='Escape'){closeLetter();$('side').classList.remove('show')}});$('preview').onclick=()=>{if(busy)return;note('');openLetter({title:$('title').value.trim()||'معاينة الرسالة',body:$('body').value||'سيظهر نص الإهداء هنا',signature:$('signature').value,template,image_paths:[...kept]},true).catch(e=>note(error(e)))};
+$('envelope').onclick=()=>{if(!selected)return;requestSong();clearTimeout(opening);$('envelope').classList.add('open');opening=setTimeout(()=>openLetter(selected),650)};$('close').onclick=closeLetter;$('overlay').onclick=e=>{if(e.target===$('overlay'))closeLetter()};document.addEventListener('keydown',e=>{if(e.key==='Escape'){closeLetter();$('side').classList.remove('show')}});$('preview').onclick=()=>{if(busy)return;note('');openLetter({title:$('title').value.trim()||'معاينة الرسالة',body:$('body').value||'سيظهر نص الإهداء هنا',signature:$('signature').value,template,image_paths:[...kept]},true).catch(e=>note(error(e)))};
 (async()=>{drawTemplates();if(!CONFIG.url.startsWith('https://')||!window.supabase){text('loginError','بانتظار ربط قاعدة البيانات.');return}try{db=window.supabase.createClient(CONFIG.url,CONFIG.key);let {data}=await db.auth.getSession();if(data.session)await session(data.session.user)}catch(e){if($('app').hidden)text('loginError',error(e));else note(error(e))}})();
 </script></body></html>
